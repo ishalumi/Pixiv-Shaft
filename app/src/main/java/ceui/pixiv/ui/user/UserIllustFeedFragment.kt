@@ -415,9 +415,19 @@ open class UserIllustFeedFragment : IllustFeedFragment() {
             // 顺带记下本页「被哪几条过滤滤掉」，空态文案只列真正命中的项（见 filteredEmptyStateText）。
             val reasons = linkedSetOf<ContentFilterReason>()
             val items = illusts.mapNotNull { illust ->
-                // 画师本人作品页：让步「屏蔽画师」过滤（否则屏蔽了本画师后，整页全被滤空 → 空页追载
-                // 狂翻 offset）。R18/标签/AI/作品ID 过滤照常。
-                IllustFeedItem.of(illust, skipMuteUserFilter = true, onRejected = { reason -> reasons += reason })
+                // 画师本人作品页：全局过滤一律暂停（R18 / AI / 屏蔽标签 / 屏蔽画师）——
+                // 这是用户主动点进来的专属页，不是发现面。发现面的过滤是「我平时不想看到」，
+                // 不是「我点开这位作者也不想看」；只要有一条生效，整页就可能被滤空 → 空页追载
+                // 狂翻 offset，最后给用户一个「居然啥也没有」的假象（实际有作品）。
+                // 只保留 pixiv 侧不可见（isUnavailable）的短路，那是服务端本来就不给看。
+                IllustFeedItem.of(
+                    illust,
+                    skipR18Filter = true,
+                    skipAiFilter = true,
+                    skipMuteUserFilter = true,
+                    skipTagFilter = true,
+                    onRejected = { reason -> reasons += reason },
+                )
             }
             // 空态要能说清「作者有作品，只是被你的过滤设置全滤掉了」，和「作者确实没作品」区分开。
             stateVm.reportPageFiltered(

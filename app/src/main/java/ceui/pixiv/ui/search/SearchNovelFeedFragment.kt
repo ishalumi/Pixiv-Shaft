@@ -528,6 +528,8 @@ class SearchNovelFeedSource(
             val excludeAi = searchModel.sessionExcludeAi.value
                 ?: (runCatching { Shaft.sSettings?.isDeleteAIIllust }.getOrNull() ?: false)
             filtered.list.orEmpty().mapNotNull { novel ->
+                // isha: 小说 AI 灌水/引流过滤（乱码作者 + teach.link 传送门），可在「其他条件」里关
+                if (SpamNovelFilter.isSpam(novel)) return@mapNotNull null
                 val isHidden = shouldHideSearchNovel(
                     novel = novel,
                     bookmarkFilter = bookmarkFilter,

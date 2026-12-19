@@ -79,10 +79,12 @@ class NovelFeedItem(
             skipMuteUserFilter: Boolean = false,
             skipSpamFilter: Boolean = false,
             skipAiFilter: Boolean = false,
+            skipTagFilter: Boolean = false,
             onRejected: ((ContentFilterReason) -> Unit)? = null,
         ): NovelFeedItem? {
             val passes = passesContentFilters(
-                novel, skipR18Filter, skipMuteUserFilter, skipSpamFilter, skipAiFilter, onRejected,
+                novel, skipR18Filter, skipMuteUserFilter, skipSpamFilter, skipAiFilter,
+                skipTagFilter, onRejected,
             )
             if (!passes) return null
             return NovelFeedItem(novel, trendingScore)
@@ -117,11 +119,12 @@ class NovelFeedItem(
             skipMuteUserFilter: Boolean = false,
             skipSpamFilter: Boolean = false,
             skipAiFilter: Boolean = false,
+            skipTagFilter: Boolean = false,
             onRejected: ((ContentFilterReason) -> Unit)? = null,
         ): Boolean {
             val shortCircuit = onRejected == null
             var blocked = false
-            if (IllustNovelFilter.judgeTag(novel)) {
+            if (!skipTagFilter && IllustNovelFilter.judgeTag(novel)) {
                 onRejected?.invoke(ContentFilterReason.MUTED_TAG)
                 if (shortCircuit) return false
                 blocked = true

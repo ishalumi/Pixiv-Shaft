@@ -170,7 +170,17 @@ class UserNovelFeedFragment : NovelFeedFragment() {
         ): List<FeedItem> {
             // 顺带记下本页「被哪几条过滤滤掉」，空态文案只列真正命中的项（见 filteredEmptyStateText）。
             val reasons = linkedSetOf<ContentFilterReason>()
-            val items = novels.mapNotNull { NovelFeedItem.of(it, skipMuteUserFilter = true, onRejected = { reason -> reasons += reason }) }
+            val items = novels.mapNotNull {
+                NovelFeedItem.of(
+                    it,
+                    skipR18Filter = true,
+                    skipAiFilter = true,
+                    skipMuteUserFilter = true,
+                    skipSpamFilter = true,
+                    skipTagFilter = true,
+                    onRejected = { reason -> reasons += reason },
+                )
+            }
             // 空态要能说清「作者有作品，只是被你的过滤设置全滤掉了」，和「作者确实没作品」区分开。
             stateVm.reportPageFiltered(
                 rawCount = novels.size, shownCount = items.size, reasons = reasons, firstPage = phase.isFirstPage,

@@ -157,7 +157,16 @@ class UserNovelByTagFeedSource(
         val loaded = offset + works.size
         // 映射 + 内容过滤挪 Default，保住 load 的 main-safe 契约。
         val items = withContext(Dispatchers.Default) {
-            works.mapNotNull { NovelFeedItem.of(it.toNovel(), skipMuteUserFilter = true) }
+            works.mapNotNull {
+                NovelFeedItem.of(
+                    it.toNovel(),
+                    skipR18Filter = true,
+                    skipAiFilter = true,
+                    skipMuteUserFilter = true,
+                    skipSpamFilter = true,
+                    skipTagFilter = true,
+                )
+            }
         }
         val withBookmarks = if (!hasWebCookie && settingsProvider.isUserWorksBookmarkFilterEnabled()) {
             items.withMirroredBookmarks()

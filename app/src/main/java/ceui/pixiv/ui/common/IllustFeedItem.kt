@@ -85,11 +85,13 @@ class IllustFeedItem(
             skipAiFilter: Boolean = false,
             skipMuteUserFilter: Boolean = false,
             skipVisibleFilter: Boolean = false,
+            skipTagFilter: Boolean = false,
             onRejected: ((ContentFilterReason) -> Unit)? = null,
         ): IllustFeedItem? {
             if (illust == null) return null
             val passes = passesContentFilters(
-                illust, skipR18Filter, skipAiFilter, skipMuteUserFilter, skipVisibleFilter, onRejected,
+                illust, skipR18Filter, skipAiFilter, skipMuteUserFilter, skipVisibleFilter,
+                skipTagFilter, onRejected,
             )
             if (!passes) return null
             return IllustFeedItem(illust)
@@ -134,6 +136,7 @@ class IllustFeedItem(
             skipAiFilter: Boolean = false,
             skipMuteUserFilter: Boolean = false,
             skipVisibleFilter: Boolean = false,
+            skipTagFilter: Boolean = false,
             onRejected: ((ContentFilterReason) -> Unit)? = null,
         ): Boolean {
             // 失效作品（非公开 / 限定 / 无法显示，见 [Illust.isUnavailable]）恒短路：服务端就是
@@ -145,7 +148,7 @@ class IllustFeedItem(
             }
             val shortCircuit = onRejected == null
             var blocked = false
-            if (IllustNovelFilter.judgeTag(illust)) {
+            if (!skipTagFilter && IllustNovelFilter.judgeTag(illust)) {
                 onRejected?.invoke(ContentFilterReason.MUTED_TAG)
                 if (shortCircuit) return false
                 blocked = true
