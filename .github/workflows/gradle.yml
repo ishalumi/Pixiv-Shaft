@@ -64,7 +64,7 @@ jobs:
         run: |
           BRANCH_NAME=${GITHUB_REF#refs/heads/}
           echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
-          echo "APK_SUFFIX=$BRANCH_NAME" >> $GITHUB_ENV
+          echo "APK_SUFFIX=${BRANCH_NAME//\//-}" >> $GITHUB_ENV
 
       - name: Build debug apk
         if: github.ref_type == 'branch'
