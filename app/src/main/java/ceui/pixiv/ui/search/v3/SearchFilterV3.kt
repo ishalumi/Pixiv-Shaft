@@ -43,7 +43,9 @@ import ceui.pixiv.ui.search.SortType
  *                              持久化最多到「仅这里记住」。
  */
 data class SearchFilterV3(
-    val sort: String = SortType.POPULAR_DESC,
+    // isha：默认排序沿用老版本「从新到旧」；上游 4.9.15 改成了按热度（popular_desc），
+    // 非会员会因此走借号/popular-preview（忽略 bookmark 参数），筛喜欢数时容易被筛空。
+    val sort: String = SortType.DATE_DESC,
     val searchTarget: SearchTarget = SearchTarget.PartialMatchForTags,
     val bookmarkRange: BookmarkRangeSpec? = null,
     val keywordUsersBucket: KeywordUsersBucket = KeywordUsersBucket.None,
@@ -130,7 +132,7 @@ data class SearchFilterV3(
             val s = Shaft.sSettings
             // sanitize：老配置里可能存着已下线的「机内自带热度排序」，归一到官方热度排序。
             val sort = (SortType.sanitize(s.searchDefaultSortType)?.takeIf { it.isNotEmpty() }
-                ?: SortType.POPULAR_DESC)
+                ?: SortType.DATE_DESC)
                 .let { if (forNovel) SortType.novelSafe(it)!! else it }
             val bucketMin = Regex("""\d+""").find(s.searchFilter.orEmpty())
                 ?.value?.toIntOrNull() ?: 0
@@ -168,7 +170,7 @@ data class SearchFilterV3(
     /** 已经设置了几个非默认维度——给入口按钮显示徽标用。 */
     fun activeCount(isNovel: Boolean): Int {
         var n = 0
-        if (sort != SortType.POPULAR_DESC) n++
+        if (sort != SortType.DATE_DESC) n++
         if (searchTarget != SearchTarget.PartialMatchForTags) n++
         if (bookmarkRange != null) n++
         if (keywordUsersBucket != KeywordUsersBucket.None) n++
@@ -253,6 +255,24 @@ data class BookmarkRangeSpec(val min: Int?, val max: Int?) {
             BookmarkRangeSpec(50, 99),
             BookmarkRangeSpec(30, 49),
             BookmarkRangeSpec(10, 29),
+        )
+
+        /**
+         * isha：恢复老版本的「喜欢！数」档位（100+ / 500+ / 1000+ … 100000+），
+         * 不再使用官方区间档和「指定点赞数」自定义范围。
+         */
+        val LEGACY_PRESETS = listOf(
+            BookmarkRangeSpec(100, null),
+            BookmarkRangeSpec(500, null),
+            BookmarkRangeSpec(1000, null),
+            BookmarkRangeSpec(2000, null),
+            BookmarkRangeSpec(5000, null),
+            BookmarkRangeSpec(7500, null),
+            BookmarkRangeSpec(10000, null),
+            BookmarkRangeSpec(20000, null),
+            BookmarkRangeSpec(30000, null),
+            BookmarkRangeSpec(50000, null),
+            BookmarkRangeSpec(100000, null),
         )
     }
 }

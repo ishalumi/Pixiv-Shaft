@@ -1687,10 +1687,10 @@ public class Settings {
     }
 
     public String getSearchDefaultSortType() {
-        // 默认排序：popular_desc（按热度）—— 搜索的默认诉求是「先看好的」，不是「先看新的」。
-        // 它仍走 searchIllust/searchNovel 端点（sort 透传），所以 lang 等 query 筛选照常生效；
-        // 非会员由 SearchIllustRepo/SearchNovelRepo 的借号路线跑，借不到时回落 popular-preview。
-        return TextUtils.isEmpty(searchDefaultSortType) ? PixivSearchParamUtil.POPULAR_SORT_VALUE : searchDefaultSortType;
+        // isha：默认排序恢复老版本的「从新到旧（date_desc）」。上游 4.9.15 改成按热度
+        // （popular_desc），非会员会走借号 / popular-preview（忽略 bookmark 参数），
+        // 按喜欢数筛选时容易被筛成空页。
+        return TextUtils.isEmpty(searchDefaultSortType) ? "date_desc" : searchDefaultSortType;
     }
 
     public void setSearchDefaultSortType(String searchDefaultSortType) {

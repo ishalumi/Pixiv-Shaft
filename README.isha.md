@@ -10,6 +10,12 @@
 2. **小说 AI 灌水 / 引流过滤**（`SpamNovelFilter` + 「其他条件 → 小说垃圾过滤」开关 + 可编辑额外词）
 3. **CI / 签名**：`.github/workflows/gradle.yml` 用 fork 自己的 workflow（上游的只在 CeuiLiSA 仓库跑）。
 4. `app_name` release 版本显示 `Shaft-Isha`，`versionName` 带 `-isha.N` 后缀。
+5. **喜欢！数档位恢复老版**：`BookmarkRangeSpec.LEGACY_PRESETS`（100+ / 500+ / 1000+ … 100000+），
+   不用 `/v1/search/options` 的区间档，也去掉了「指定点赞数」自定义范围行。
+6. **搜索默认排序恢复「从新到旧」**（`date_desc`）：`Settings#getSearchDefaultSortType`、
+   `SearchFilterV3` 默认值 + `fromGlobalDefaults` + `activeCount` 基线、`SearchViewModel` radio 初始索引。
+   上游 4.9.15 改成按热度后，非会员走借号 / popular-preview（忽略 bookmark 参数），按喜欢数筛选容易空页。
+7. **筛空自动续拉** `MAX_EMPTY_PAGE_HOPS` 2 → 6（老 fork 同值）。
 
 > 旧的 fork 补丁（喜欢！数本地过滤、小说相关作品、小说直进正文、V3 关注按钮等）上游已实现，
 > 同步后不再保留 fork 版本。

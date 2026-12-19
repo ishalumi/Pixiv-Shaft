@@ -262,26 +262,13 @@ class SearchFilterV3BottomSheet : V3BottomSheetBase() {
         }
         fm.setFragmentResultListener(REQUEST_BOOKMARK, lifecycleOwner) { _, bundle ->
             val idx = bundle.getInt(SimplePickerSheet.KEY_IDX)
-            // labels 布局：0 = 不限；1..presets.size = 区间档；末位 = 指定点赞数（自定义输入）。
-            // 必须用 picker 打开那一刻的快照解 idx：/v1/search/options 可能在 picker 存续期间
-            // 才返回，现读会让「静态兜底档渲染、服务端档解码」错位（选 A 设成 B）。
-            // 快照只在 config change 后丢失，那时回落现读——窗口极小且档位通常一致。
+            // labels 布局：0 = 不限；1..presets.size = 老档位（100+ … 100000+）。
             val presets = bookmarkPresetsShown ?: bookmarkPresets()
             when {
                 idx == 0 -> updateFilter { it.copy(bookmarkRange = null) }
                 idx <= presets.size -> presets.getOrNull(idx - 1)?.let { spec ->
                     updateFilter { it.copy(bookmarkRange = spec) }
                 }
-                else -> showBookmarkCustomInput()
-            }
-        }
-        fm.setFragmentResultListener(REQUEST_BOOKMARK_CUSTOM, lifecycleOwner) { _, bundle ->
-            @Suppress("DEPRECATION")
-            val patch = bundle.getSerializable(NumberRangeInputSheet.KEY_PATCH)
-                as? NumberRangeInputSheet.Patch ?: return@setFragmentResultListener
-            updateFilter {
-                it.copy(bookmarkRange = if (patch.min == null && patch.max == null) null
-                    else BookmarkRangeSpec(patch.min, patch.max))
             }
         }
         fm.setFragmentResultListener(REQUEST_KEYWORD_BOOKMARK, lifecycleOwner) { _, bundle ->
@@ -480,13 +467,9 @@ class SearchFilterV3BottomSheet : V3BottomSheetBase() {
      * 收藏量区间候选档。优先用 /v1/search/options 下发的 `bookmark_ranges`（illust/novel 各一份，
      * 官方 iOS 同源；`"*"/"*"` 的「不限」项拆出去当 picker 固定第 0 行）；还没拉到就用静态兜底。
      */
-    private fun bookmarkPresets(): List<BookmarkRangeSpec> {
-        val resp = searchViewModel.searchOptions.value
-        val ranges = (if (isNovel) resp?.novel?.bookmarkRanges else resp?.illust?.bookmarkRanges)
-            .orEmpty()
-            .mapNotNull { it.toSpec() }
-        return ranges.ifEmpty { BookmarkRangeSpec.DEFAULT_PRESETS }
-    }
+    private fun bookmarkPresets(): List<BookmarkRangeSpec> =
+        // isha：恢复老版本档位（100+ / 500+ / 1000+ …），不再用服务端下发的区间档
+        BookmarkRangeSpec.LEGACY_PRESETS
 
     private fun bookmarkRangeLabel(spec: BookmarkRangeSpec): String = when {
         spec.min != null && spec.max != null -> "${spec.min} ~ ${spec.max}"
@@ -692,14 +675,13 @@ class SearchFilterV3BottomSheet : V3BottomSheetBase() {
 
     private fun showBookmarkPicker() {
         val presets = bookmarkPresets().also { bookmarkPresetsShown = it }
+        // isha：只保留「所有点赞数」+ 老档位；去掉「指定点赞数」自定义范围行
         val labels = listOf(getString(R.string.search_filter_v3_bookmark_unlimited_summary)) +
-            presets.map(::bookmarkRangeLabel) +
-            getString(R.string.search_filter_v3_bookmark_custom)
+            presets.map(::bookmarkRangeLabel)
         val cur = currentFilter().bookmarkRange
-        // 命中不到任何预设档的非空区间只能来自「指定点赞数」→ 高亮末位自定义行
-        val selected = when {
-            cur == null -> 0
-            else -> presets.indexOf(cur).let { if (it >= 0) it + 1 else labels.lastIndex }
+        val selected = when (cur) {
+            null -> 0
+            else -> presets.indexOf(cur).let { if (it >= 0) it + 1 else 0 }
         }
         showSimplePicker(
             REQUEST_BOOKMARK,
@@ -707,17 +689,6 @@ class SearchFilterV3BottomSheet : V3BottomSheetBase() {
             labels,
             selected,
         )
-    }
-
-    private fun showBookmarkCustomInput() {
-        val cur = currentFilter().bookmarkRange
-        NumberRangeInputSheet.newInstance(
-            REQUEST_BOOKMARK_CUSTOM,
-            getString(R.string.search_filter_v3_bookmark_custom),
-            "",   // 点赞数没有单位后缀
-            cur?.min,
-            cur?.max,
-        ).show(childFragmentManager, REQUEST_BOOKMARK_CUSTOM)
     }
 
     private fun showKeywordBookmarkPicker() {
@@ -948,7 +919,6 @@ class SearchFilterV3BottomSheet : V3BottomSheetBase() {
         private const val REQUEST_TARGET   = "v3_filter_target"
         private const val REQUEST_SORT     = "v3_filter_sort"
         private const val REQUEST_BOOKMARK = "v3_filter_bookmark"
-        private const val REQUEST_BOOKMARK_CUSTOM = "v3_filter_bookmark_custom"
         private const val REQUEST_KEYWORD_BOOKMARK = "v3_filter_keyword_bookmark"
         private const val REQUEST_GENRE    = "v3_filter_genre"
         private const val REQUEST_LANG     = "v3_filter_lang"
